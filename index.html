@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CJsnjEwPCmYWLSL0gGj75/o7g1Y4s2iH4796Ets7ocY=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Derma AI Tracker | تجربة بحثية</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8LJ4oNEemisKaT+GtD/cw0izOBd6oZHuTMKV3M8Abpc=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Derma AI Tracker | Research prototype</title>
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="عرض بحثي تفاعلي لتحديد مساحة الإصابة على رقع جلد اصطناعية وتجربة توجيه الكاميرا.">
+<meta name="description" content="An interactive dermatology research prototype for lesion segmentation on synthetic skin patches. Includes a separate camera framing guide.">
 <meta name="theme-color" content="#155f56">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23faf7f2' stroke='%23ce6a39' stroke-width='4'/%3E%3Ccircle cx='20' cy='20' r='10' stroke='%23155f56' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
-*{box-sizing:border-box}body{background:#f8f5ef;color:#203d3b;margin:0;font:15px/1.7 Tahoma,Arial,sans-serif}main{max-width:1130px;margin:auto;padding:18px 28px 28px}
+*{box-sizing:border-box}body{background:#f8f5ef;color:#203d3b;margin:0;font:15px/1.7 Arial,Helvetica,sans-serif}main{max-width:1130px;margin:auto;padding:18px 28px 28px}
 header,.flex,.stat,nav,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header{border-bottom:1px solid #d7ddd6;padding-bottom:15px}.logo{font:bold 23px Arial;letter-spacing:-1px;display:flex;align-items:center;gap:9px}.logo span{border:3px solid #c9632f;border-radius:50%;width:30px;height:30px;box-shadow:inset 0 0 0 4px #f8f5ef,inset 0 0 0 7px #1c756b}
 #state{font-size:13px;color:#136b61}h1{font-size:clamp(23px,3vw,31px);margin:18px 0 2px}p{margin:0;color:#536660}h2{font-size:17px;margin:0}button,label{font:inherit;color:inherit;cursor:pointer;border-radius:9px;border:1px solid #d4ded9;background:white;padding:7px 13px;font-weight:bold;white-space:nowrap}button:hover,label:hover{background:#edf5f3}button:focus-visible,label:focus-within{outline:3px solid #e47536}button:disabled{opacity:.35;cursor:default}button[aria-pressed=true]{color:white;background:#155f56;border-color:#155f56}
 label{color:#fff;background:#185f57;border:0;padding:10px 20px}label:hover{background:#184b45}input{width:1px;height:1px;position:absolute;opacity:0}
 .shell{display:grid;grid-template-columns:2.2fr 1fr;gap:16px;margin:19px 0 14px}article,aside,.samples{background:#fff;border:1px solid #e6e3db;border-radius:19px;padding:19px}
-#tabs{display:flex;gap:5px;flex-wrap:wrap}#tabs button{font-size:13px;padding:5px 12px}.views{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{margin:12px 0 0;min-width:0}canvas{display:block;width:100%;height:auto;background:#dfe9e7;border-radius:12px}figcaption{font-size:14px;margin-bottom:6px}#legend{margin:9px 0 0;font-size:13px;color:#46605e}aside{display:flex;flex-direction:column;justify-content:space-between;gap:8px}#pct{font:bold clamp(40px,5.5vw,62px)/1.27 Arial;color:#b64c17;letter-spacing:-2px;direction:ltr;text-align:right}
+#tabs{display:flex;gap:5px;flex-wrap:wrap}#tabs button{font-size:13px;padding:5px 12px}.views{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure{margin:12px 0 0;min-width:0}canvas{display:block;width:100%;height:auto;background:#dfe9e7;border-radius:12px}figcaption{font-size:14px;margin-bottom:6px}#legend{margin:9px 0 0;font-size:13px;color:#46605e}aside{display:flex;flex-direction:column;justify-content:space-between;gap:8px}#pct{font:bold clamp(40px,5.5vw,62px)/1.27 Arial;color:#b64c17;letter-spacing:-2px;direction:ltr;text-align:left}
 .meter{height:8px;background:#f5e7db;border-radius:6px;overflow:hidden;margin:9px 0 15px}.meter div{background:#ca6127;height:100%;transition:width .24s}
 .stat{border-top:1px solid #e7ebe9;padding:8px 0;font-size:14px}.stat b{direction:ltr;font:600 16px Arial}aside button{padding:8px 12px;color:#16635a;width:100%}
 .samples{padding:14px 20px}.thumbs{display:grid;grid-template-columns:repeat(8,1fr);gap:9px;margin-top:8px}.thumbs button{display:flex;align-items:center;justify-content:center;padding:4px 3px;gap:7px;font:14px Arial}
@@ -37,37 +37,42 @@ label{color:#155f56;background:#fff;border:1px solid #d4ded9;padding:8px 13px;fo
 @media(max-width:640px){#appTop{flex-wrap:wrap;gap:4px}#research{font-size:11px}header{gap:4px}#intro{margin:12px 0;gap:10px}#openCam,label{padding:8px 10px;font-size:13px}#camera{padding:15px}.blurb{font-size:14px}#steps span{padding:4px 9px}#camera h2{font-size:18px}.foot{line-height:1.7}#state{max-width:110px}h1{font-size:22px}#tabs button{white-space:normal}aside{grid-template-columns:1fr 1fr;gap:9px}#pct{font-size:36px}}
 @media(max-width:370px){.stat b{font-size:12px}aside{grid-template-columns:1fr}aside button{width:100%}#camera h2{font-size:16px}#research{display:none}}
 @media(prefers-reduced-motion:reduce){.meter div{transition:none}}
+.caution{font-size:14px;color:#74482c;padding:9px 14px;background:#faecdc;border-radius:9px;line-height:1.4}.blurb{line-height:1.44}#intro{gap:12px;flex-wrap:wrap}#intro h1{line-height:1.22;margin-bottom:7px}.shell{margin-top:13px}.toolbar{flex-wrap:wrap;gap:7px}#tabs{gap:4px}#tabs button{font-size:13px;padding:6px 10px}#spec{font-size:12px}#steps span{padding:4px 9px}button{touch-action:manipulation}#research{letter-spacing:.2px}#camera{line-height:1.46}#pct{letter-spacing:-1.5px}.stat{gap:8px}#msg{text-align:center;padding:3px 0}footer button{line-height:1.5}#note{line-height:1.42}#save{white-space:normal;line-height:1.45}.foot{line-height:1.55;font-size:13px}
+@media(max-width:880px){.act{gap:7px}#intro{gap:12px}aside{grid-template-columns: .88fr 1.12fr}#camera h2{font-size:18px}#research{font-size:11px}#steps{gap:2px}}
+@media(max-width:560px){.caution{font-size:12px}.logo{letter-spacing:-.65px}#intro h1{font-size:22px}.blurb{font-size:14px}#openCam,label{font-size:13px;padding:8px 10px}aside h2{font-size:15px;line-height:1.22}aside p,.stat{font-size:13px;line-height:1.3}.stat{flex-wrap:nowrap;gap:3px}.stat b{font-size:13px}#pct{font-size:clamp(31px,9.2vw,41px)}#tabs button{font-size:12px;padding:6px 9px}header #research{display:none}figcaption{font-size:13px}header #state{text-align:right}#steps span{font-size:12px;padding:4px 8px}#camera p{font-size:14px}#camera h2{font-size:16px}#camArea{height:min(44dvh,410px)}}
+@media(max-width:368px){#openCam,label{font-size:12px;padding:7px}#openCam{gap:5px}#steps span{font-size:11px;padding:3px 5px}aside{grid-template-columns:1fr}header .logo{font-size:16px}#tabs button{padding:5px 6px}header #state{font-size:10px}#camera h2{font-size:15px}}
 </style>
 <main>
-<header><div id="appTop"><div dir="ltr" class="logo"><span></span>Derma AI</div><div id="research">تجربة بحثية</div></div><div id="state" role="status">جارٍ تجهيز النموذج…</div></header>
-<div class="flex" id="intro"><div><h1>مساحة الإصابة في رقعة جلد اصطناعية</h1><p class="blurb">اختر عيّنة أدناه لمقارنة تحديد النموذج بالحدود المرجعية. التجربة لا تُستخدم للتشخيص.</p></div>
-<div class="act"><button id="openCam" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 6h4l1.5-3h5L16 6h4q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4"/></svg>تجربة الكاميرا</button>
-<label>فتح صورة اصطناعية<input type="file" accept="image/png,image/jpeg" id="file"></label></div></div>
+<header><div id="appTop"><div dir="ltr" class="logo"><span></span>Derma AI Tracker</div><div id="research">Research prototype</div></div><div id="state" role="status">Loading the model…</div></header>
+<div class="flex" id="intro"><div><h1>Lesion area on a synthetic skin patch</h1><p class="blurb">Select a sample to compare the predicted lesion mask with the reference mask.</p></div>
+<div class="act"><button id="openCam" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 6h4l1.5-3h5L16 6h4q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4"/></svg>Framing guide</button>
+<label>Open synthetic image<input title="256 × 256 PNG or JPEG only" type="file" accept="image/png,image/jpeg" id="file"></label></div></div>
 <div id="warning" role="alert"></div>
+<p class="caution"><b>Synthetic images only.</b> Do not use patient photographs. This prototype is for research use only.</p>
 <div class="shell">
 <article>
-<div class="toolbar"><div id="tabs"><button data-m="pred" aria-pressed="true">النموذج</button><button data-m="ref">المرجع</button><button data-m="diff">الفروق</button></div><span id="spec" dir="ltr"></span></div>
-<div class="views"><figure><figcaption>الصورة الأصلية</figcaption><canvas role="img" aria-label="صورة العينة الاصطناعية الأصلية" width="256" height="256" id="raw"></canvas></figure>
-<figure><figcaption id="cap">تحديد النموذج</figcaption><canvas role="img" aria-label="نتيجة التحديد أو المقارنة" width="256" height="256" id="mask"></canvas></figure></div><div id="legend"></div>
+<div class="toolbar"><div id="tabs"><button data-m="pred" aria-pressed="true">Prediction</button><button data-m="ref">Reference</button><button data-m="diff">Differences</button></div><span id="spec" dir="ltr"></span></div>
+<div class="views"><figure><figcaption>Input image</figcaption><canvas role="img" aria-label="Original synthetic skin patch" width="256" height="256" id="raw"></canvas></figure>
+<figure><figcaption id="cap">Predicted mask</figcaption><canvas role="img" aria-label="Lesion mask or pixel comparison" width="256" height="256" id="mask"></canvas></figure></div><div id="legend"></div>
 </article>
-<aside><div><h2>نسبة الإصابة المتوقعة</h2><div id="pct" aria-live="polite">—</div><p>من مساحة الجلد الظاهر في الصورة</p><div class="meter"><div id="bar"></div></div></div>
-<div><div class="stat">النسبة المرجعية<b id="gt">—</b></div><div class="stat">الفرق بالنقاط المئوية<b id="err">—</b></div><div class="stat">بكسلات الإصابة<b id="lp">—</b></div><div class="stat">بكسلات الجلد<b id="sp">—</b></div></div>
-<button id="save" disabled>تنزيل قناع الإصابة</button></aside>
+<aside><div><h2>Estimated lesion area</h2><div id="pct" aria-live="polite">—</div><p>of visible skin in this image</p><div class="meter"><div id="bar"></div></div></div>
+<div><div class="stat">Reference area<b id="gt">—</b></div><div class="stat">Absolute error (pp)<b id="err">—</b></div><div class="stat">Lesion pixels<b id="lp">—</b></div><div class="stat">Skin pixels<b id="sp">—</b></div></div>
+<button id="save" disabled>Download predicted mask</button></aside>
 </div>
-<div class="samples"><nav><h2>عيّنات من مجموعة الاختبار</h2><small>تُعالَج الصور محليًا على جهازك</small></nav><div id="examples" class="thumbs"></div></div>
-<div class="foot"><strong>للتجربة البحثية فقط.</strong> يقبل النموذج رقعًا اصطناعية بمقاس <bdi>256 × 256</bdi> بكسل. يُمنع استخدام صور المرضى في التجربة. النموذج يتأثر بتوازن الألوان ولا يشخّص أمراض الجلد أو يقيس مساحة الإصابة من كامل الجسم.</div>
+<div class="samples"><nav><h2>Synthetic test samples</h2><small>Images are processed in your browser</small></nav><div id="examples" class="thumbs"></div></div>
+<div class="foot"><strong>Research use only.</strong> The model divides predicted lesion pixels by all predicted skin pixels. Absolute error is shown in percentage points (pp). Color balance can affect the estimate. This prototype cannot diagnose skin conditions or measure total body surface area involvement. It has not been clinically validated.</div>
 </main>
 <dialog id="camera" aria-labelledby="ctitle">
-<div class="toolbar"><h2 id="ctitle">تجربة تأطير الجسم</h2><button id="closeCam">إغلاق</button></div>
-<p>استخدم مجسّمًا أو دمية. اضبط المسافة حتى يظهر الرأس والقدمان داخل الإطار، ثم انتقل إلى الجهة التالية.</p>
-<div id="steps"><span>الأمام</span><span>اليمين</span><span>الخلف</span><span>اليسار</span></div>
+<div class="toolbar"><h2 id="ctitle">Full-body framing guide</h2><button id="closeCam">Close</button></div>
+<p>Use a mannequin. Adjust your distance until the head and feet fit inside the frame. Select the next view to practice positioning.</p>
+<div id="steps"><span>Anterior</span><span>Right</span><span>Posterior</span><span>Left</span></div>
 <div id="camArea"><video id="feed" autoplay muted playsinline></video><svg id="frame" viewBox="0 0 270 480" fill="none" stroke-linecap="round" aria-hidden="true">
 <path stroke="#73ebc5" stroke-width="4" d="M24 65V26H63 M207 26H246V65 M24 415V454H63 M207 454H246V415"/>
 <g stroke="#eefcf9" stroke-opacity=".72" stroke-width="2.3" stroke-dasharray="6 7">
 <ellipse cx="135" cy="81" rx="23" ry="30"/><path d="M124 109L123 119Q82 126 80 146L57 279Q58 292 70 282L99 175L95 248L101 421L118 421L135 262L152 421L169 421L175 248L171 175L200 282Q212 292 213 279L190 146Q188 126 147 119L146 109"/></g></svg></div>
 <div id="msg" role="status"></div>
-<footer><button id="start">تشغيل المعاينة</button><button id="advance" hidden>الجهة التالية</button><button id="stopCam" hidden>إيقاف الكاميرا</button></footer>
-<p id="note">معاينة مباشرة فقط بإذنك. لا تُحفظ اللقطات ولا تُرسل أو تُحلّل. تتحرر الكاميرا عند الإغلاق.</p>
+<footer><button id="start">Start preview</button><button id="advance" hidden>Next view</button><button id="stopCam" hidden>Stop camera</button></footer>
+<p id="note">Preview only. With your permission, the camera displays a live view. No frames are saved, transmitted or analyzed. Closing this window stops the camera.</p>
 </dialog>
 <script>
 const samples=[], data=`
@@ -5976,12 +5981,12 @@ function render(){
   base.data[i*4+3]=out.data[i*4+3]=255;
  }
  ctx('raw').putImageData(base,0,0);ctx('mask').putImageData(out,0,0);
- $('legend').textContent=mode==='diff'?'البرتقالي تحديد زائد، والأزرق مناطق فاتت النموذج.':'يظهر موضع الإصابة باللون الفيروزي.';
- $('cap').textContent=mode==='pred'?'تحديد النموذج':mode==='ref'?'القناع المرجعي':'مواضع الاختلاف';
+ $('legend').textContent=mode==='diff'?'Orange marks false positives. Blue marks false negatives.':(mode==='pred'&&!sum(les))|| (mode==='ref'&&!sum(ref))?'No lesion pixels in this mask.':'Teal highlights the segmented lesion.';
+ $('cap').textContent=mode==='pred'?'Predicted mask':mode==='ref'?'Reference mask':'Mask differences';
  document.querySelectorAll('[data-m]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===mode);b.disabled=!ref&&b.dataset.m!=='pred'});
 }
 async function processRGB(rgb,identifier,sample){
- if(waiting||!wasm)return;waiting=true;$('warning').textContent='';$('state').textContent='جارٍ تحليل العيّنة…';$('save').disabled=true;
+ if(waiting||!wasm)return;waiting=true;$('warning').textContent='';$('state').textContent='Analyzing sample…';$('save').disabled=true;
  await new Promise(r=>setTimeout(r,16));
  try{
  const heap=new Uint8Array(wasm.memory.buffer);heap.set(rgb,wasm.input_ptr());wasm.segment();
@@ -5991,10 +5996,10 @@ async function processRGB(rgb,identifier,sample){
  let n=sum(skin),l=sum(les),q=n?100*l/n:null,r=sample?100*sum(ref)/sum(unpack(sample.vis)):null;
  $('spec').textContent=identifier;$('lp').textContent=l.toLocaleString('en-US');$('sp').textContent=n.toLocaleString('en-US');
  $('pct').textContent=pct(q);$('gt').textContent=pct(r);$('err').textContent=r==null||q==null?'—':Math.abs(q-r).toFixed(2);
- $('bar').style.width=(q||0)+'%';if(!n)$('warning').textContent='لم يُحدّد النموذج أي جلد. تعذّر حساب النسبة.';
+ $('bar').style.width=(q||0)+'%';if(!n)$('warning').textContent='No skin was detected. The area fraction is unavailable.';
  document.querySelectorAll('.thumbs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===identifier));
- render();$('save').disabled=false;$('state').textContent='●  النموذج يعمل محليًا';
- }catch(e){$('state').textContent='تعذّر تحليل الصورة';console.error(e)}
+ render();$('save').disabled=false;$('state').textContent='●  Model running locally';
+ }catch(e){$('state').textContent='Image analysis failed';console.error(e)}
  finally{waiting=false}
 }
 function select(s){return processRGB(s.rgb,s.id,s)}
@@ -6015,7 +6020,7 @@ async function boot(){
   const a=document.createElement('canvas');a.width=a.height=256;a.getContext('2d').putImageData(prev,0,0);
   samples.push({id,rgb,thumb:a.toDataURL('image/png'),ref:take(8192),vis:take(8192)});
  }
-for(let s of samples){let b=document.createElement('button');b.dataset.id=s.id;b.setAttribute('aria-label','عينة '+Number(s.id.slice(-5)));b.innerHTML='<img alt="" src="'+s.thumb+'"><span dir="ltr">#'+Number(s.id.slice(-5))+'</span>';b.onclick=async()=>{await select(s);if(innerWidth<881&&current?.id===s.id)document.querySelector('article').scrollIntoView({block:'start'})};$('examples').append(b)}
+for(let s of samples){let b=document.createElement('button');b.dataset.id=s.id;b.setAttribute('aria-label','Sample '+Number(s.id.slice(-5)));b.innerHTML='<img alt="" src="'+s.thumb+'"><span dir="ltr">#'+Number(s.id.slice(-5))+'</span>';b.onclick=async()=>{await select(s);if(innerWidth<881&&current?.id===s.id)document.querySelector('article').scrollIntoView({block:'start'})};$('examples').append(b)}
 await select(samples[1])
 }
 for(let b of document.querySelectorAll('[data-m]'))b.onclick=()=>{mode=b.dataset.m;render()};
@@ -6027,15 +6032,15 @@ $('file').onchange=async e=>{
  let tmp=document.createElement('canvas');tmp.width=tmp.height=256;let c=tmp.getContext('2d');c.drawImage(im,0,0);im.close();
  let px=c.getImageData(0,0,256,256).data;if(px.some((v,i)=>i%4===3&&v!==255))throw Error();let rgb=new Uint8Array(3*65536);for(let i=0;i<65536;i++){if(px[4*i+3]!==255)throw Error();for(let j=0;j<3;j++)rgb[3*i+j]=px[4*i+j]}
  await processRGB(rgb,'LOCAL 256 × 256',null)
- }catch{$('warning').textContent='لم تُفتح الصورة. اختر صورة اصطناعية غير شفافة بصيغة PNG أو JPG وبمقاس ٢٥٦ × ٢٥٦ بكسل. النتيجة المعروضة تخص العيّنة السابقة.'}
+ }catch{$('warning').textContent='Could not open this image. Select an opaque 256 × 256 synthetic PNG or JPEG up to 4 MB. The previous result is still displayed.'}
 };
 $('save').onclick=()=>{if(!current)return;let c=document.createElement('canvas');c.width=c.height=256;let f=c.getContext('2d'),a=f.createImageData(256,256);for(let i=0;i<65536;i++){a.data.fill(current.les[i]*255,i*4,i*4+3);a.data[i*4+3]=255}
 f.putImageData(a,0,0);let link=document.createElement('a');link.download=current.id.startsWith('DERMA')?current.id+'_pred.png':'local_pred.png';link.href=c.toDataURL('image/png');link.click()};
-(async()=>{try{await boot()}catch{$('state').textContent='تعذّر تشغيل النموذج. استخدم متصفحًا حديثًا يدعم WebAssembly.'}})();
+(async()=>{try{await boot()}catch{$('state').textContent='Model unavailable. Use a current browser with WebAssembly and DecompressionStream support.'}})();
 
 const dlg=$('camera'),feed=$('feed'),steps=[...$('steps').children];
 let stream=null,attempt=0,pose=0;
-function markPose(n){pose=n;steps.forEach((s,i)=>{s.setAttribute('aria-current',String(i===n));s.classList.toggle('past',i<n)});$('advance').textContent=n===3?'إنهاء المعاينة':'الجهة التالية'}
+function markPose(n){pose=n;steps.forEach((s,i)=>{s.setAttribute('aria-current',String(i===n));s.classList.toggle('past',i<n)});$('advance').textContent=n===3?'Finish':'Next view'}
 function stopPreview(){
  attempt++;
  if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -6046,19 +6051,19 @@ function stopPreview(){
 $('closeCam').onclick=()=>{stopPreview();dlg.close()};
 dlg.onclose=stopPreview;
 $('openCam').onclick=()=>{markPose(0);$('msg').textContent='';dlg.showModal()};
-$('stopCam').onclick=()=>{stopPreview();markPose(0);$('msg').textContent='توقفت الكاميرا.'};
-$('advance').onclick=()=>{if(!stream)return;if(pose<3)markPose(pose+1);else{stopPreview();markPose(4);$('msg').textContent='اكتمل التدريب على الجهات الأربع. لم تُحفظ أي صور.'}};
+$('stopCam').onclick=()=>{stopPreview();markPose(0);$('msg').textContent='Camera stopped.'};
+$('advance').onclick=()=>{if(!stream)return;if(pose<3)markPose(pose+1);else{stopPreview();markPose(4);$('msg').textContent='All four views complete. No images were saved.'}};
 window.addEventListener('pagehide',stopPreview);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&dlg.open){stopPreview();markPose(0);$('msg').textContent='توقفت المعاينة عند مغادرة الصفحة.'}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dlg.open){stopPreview();markPose(0);$('msg').textContent='Preview paused when you left the page. Restart to continue.'}});
 $('start').onclick=async()=>{
  const ticket=++attempt;markPose(0);$('msg').textContent='';$('start').disabled=true;
- if(!navigator.mediaDevices?.getUserMedia){$('msg').textContent='المعاينة تحتاج إلى متصفح يدعم الكاميرا واتصال آمن. يمكنك تجربة العيّنات دون كاميرا.';$('start').disabled=false;return}
+ if(!navigator.mediaDevices?.getUserMedia){$('msg').textContent='Camera preview requires a compatible browser and a secure connection. You can still explore the samples.';$('start').disabled=false;return}
  try{
  let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
  if(ticket!==attempt||!dlg.open||document.hidden){s.getTracks().forEach(t=>t.stop());return}
  stream=s;feed.srcObject=s;await feed.play();if(ticket!==attempt)return;
  $('start').hidden=true;$('advance').hidden=false;$('stopCam').hidden=false;
- s.getVideoTracks()[0].addEventListener('ended',()=>{if(stream===s){stopPreview();$('msg').textContent='انتهى بث الكاميرا.'}},{once:true});
- }catch(err){if(ticket!==attempt)return;stopPreview();$('msg').textContent=err.name==='NotAllowedError'?'لم يُمنح إذن الكاميرا. تظلّ العيّنات متاحة دون إذن.':'تعذّر تشغيل الكاميرا. يمكنك متابعة تجربة العيّنات.'}
+ s.getVideoTracks()[0].addEventListener('ended',()=>{if(stream===s){stopPreview();$('msg').textContent='Camera stream ended.'}},{once:true});
+ }catch(err){if(ticket!==attempt)return;stopPreview();$('msg').textContent=err.name==='NotAllowedError'?'Camera permission was not granted. You can still explore the samples.':'Unable to start the camera. You can still explore the samples.'}
 };
 </script></html>

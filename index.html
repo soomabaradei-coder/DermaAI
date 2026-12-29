@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-beSlyLA18pnO8U6P7LJf6a1QGN2HTygnstj1fbnfMjs=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-beSlyLA18pnO8U6P7LJf6a1QGN2HTygnstj1fbnfMjs=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; frame-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Derma AI Tracker | Research prototype</title>
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="An interactive dermatology research prototype for lesion segmentation on synthetic skin patches. Includes a six-view framing guide, DermaNet training methods, test results and confusion matrices.">
+<meta name="description" content="An interactive dermatology research prototype for lesion segmentation on synthetic skin patches. Includes a short demonstration video, a six-view framing guide, DermaNet training methods, test results and confusion matrices.">
 <meta name="theme-color" content="#155f56">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23faf7f2' stroke='%23ce6a39' stroke-width='4'/%3E%3Ccircle cx='20' cy='20' r='10' stroke='%23155f56' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -218,13 +218,41 @@ main{scroll-margin-top:10px}a{color:var(--teal);text-underline-offset:4px}a:focu
 }
 
 @media(max-width:340px){.cm{border-spacing:2px}.cm th{font-size:10.5px;letter-spacing:-.35px}.cm td{padding-inline:1px}}
+#video,#demo{scroll-margin-top:12px}
+.movie-card{margin:18px 0 25px;border-radius:18px;border:1px solid #d3e1dc;padding:clamp(12px,1.5vw,18px);background:#fff;display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:clamp(18px,2.2vw,30px);align-items:center}
+.movie-box{display:block;width:100%;background:#e1eeeb;aspect-ratio:16/9;overflow:hidden;border-radius:12px;position:relative}
+.movie-box iframe{position:absolute;inset:0;border:0;display:block;width:100%;height:100%}
+.movie-copy{padding:5px 9px 5px 0;line-height:1.54}
+.movie-copy h2{color:var(--deep);font-size:clamp(22px,2.15vw,29px);letter-spacing:-.65px;line-height:1.16;margin:9px 0}
+.movie-copy p{color:#385655;font-size:15px}
+.movie-copy .language{font-size:13px;margin-top:10px;color:#4e6561}
+.movie-links{display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap;margin-top:15px}
+.movie-links a{font-size:14px;font-weight:bold}
+.movie-links a:first-child{background:#155f56;color:white;text-decoration:none;padding:9px 14px;border-radius:9px}
+.movie-links a:first-child:hover{background:#0d4d46}
+@media(max-width:930px){.movie-card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}.movie-copy{padding:0}.movie-copy p{font-size:14px}.movie-links a{font-size:13px}.movie-links{gap:8px 14px}.movie-copy .overline{font-size:11px}}
+@media(max-width:760px){.movie-card{grid-template-columns:minmax(0,1fr);gap:14px;margin:14px 0 21px}.movie-copy{padding:0 4px 3px}.movie-copy h2{margin:6px 0}.movie-copy .language{margin-top:6px}.movie-links{margin-top:12px}.movie-links a:first-child{padding:8px 10px}}
+@media(max-width:385px){.movie-copy .overline{font-size:10px;letter-spacing:.6px}.movie-copy h2{font-size:20px}.movie-copy{padding:0}.movie-links{gap:9px 13px}.movie-links a{font-size:12px}.movie-links a:first-child{padding:8px}}
+@media print{.movie-card{display:none}}
 </style>
-<main id="demo">
+<main>
 <header><div id="appTop"><div dir="ltr" class="logo"><span></span>Derma AI Tracker</div><div id="research">Research prototype</div></div><div id="state" role="status">Loading the model…</div></header>
 <nav class="jump" aria-label="Explore Derma AI Tracker">
-<a href="#demo">Interactive demo</a><a href="#framing">Six views</a><a href="#model">About DermaNet</a><a href="#training">Training</a><a href="#results">Test results</a><a href="#confusion-matrix">Confusion matrix</a>
+<a href="#video">Video</a><a href="#demo">Interactive demo</a><a href="#framing">Six views</a><a href="#model">About DermaNet</a><a href="#training">Training</a><a href="#results">Test results</a><a href="#confusion-matrix">Confusion matrix</a>
 </nav>
-<div class="flex" id="intro"><div><h1>Lesion area on a synthetic skin patch</h1><p class="blurb">The AI outlines the lesion and estimates the percentage of visible skin it covers.</p></div>
+<section class="movie-card" id="video" aria-labelledby="filmHeading">
+  <div class="movie-box">
+    <iframe src="./video.html" title="Derma AI Tracker video demonstration" allow="fullscreen; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="no-referrer"></iframe>
+  </div>
+  <div class="movie-copy">
+    <div class="overline">Video demonstration · 40 seconds</div>
+    <h2 id="filmHeading">Six views with a handheld camera</h2>
+    <p>See how to frame the head, upper body and lower body from the front and back. Then watch DermaNet outline a lesion on a single synthetic skin patch.</p>
+    <div class="language">English narration and captions</div>
+    <div class="movie-links"><a href="./video.html">Watch or download MP4</a><a href="#demo">Try the demo ↓</a></div>
+  </div>
+</section>
+<div id="demo"><div class="flex" id="intro"><div><h1>Lesion area on a synthetic skin patch</h1><p class="blurb">The AI outlines the lesion and estimates the percentage of visible skin it covers.</p></div>
 <div class="act"><button id="openCam" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 6h4l1.5-3h5L16 6h4q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4"/></svg>Framing guide</button>
 <label>Open synthetic image<input title="256 × 256 PNG or JPEG only" type="file" accept="image/png,image/jpeg" id="file"></label></div></div>
 <div id="warning" role="alert"></div>
@@ -241,6 +269,7 @@ main{scroll-margin-top:10px}a{color:var(--teal);text-underline-offset:4px}a:focu
 </div>
 <div class="samples"><nav><h2>Synthetic test samples</h2><small>Images are processed in your browser</small></nav><div id="examples" class="thumbs"></div></div>
 <div class="foot"><strong>Research use only.</strong> The estimate applies to visible skin in this image. Absolute error is measured in percentage points (pp). The prototype has not been clinically validated. It cannot diagnose disease or measure whole-body involvement.</div>
+</div>
 <section id="framing" class="study" aria-labelledby="framing-title">
   <div class="chapter">
     <div><div class="overline">Imaging guide</div><h2 id="framing-title">Six views of the body</h2></div>

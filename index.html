@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eyJa4rAEPpNCPo02zTNIECWNgNZiqkHM1YWzNQE4/qA=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-beSlyLA18pnO8U6P7LJf6a1QGN2HTygnstj1fbnfMjs=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Derma AI Tracker | Research prototype</title>
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="An interactive dermatology research prototype for lesion segmentation on synthetic skin patches. Includes a separate camera framing guide.">
+<meta name="description" content="An interactive dermatology research prototype for lesion segmentation on synthetic skin patches. Includes a six-view framing guide, DermaNet training methods, test results and confusion matrices.">
 <meta name="theme-color" content="#155f56">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='17' fill='%23faf7f2' stroke='%23ce6a39' stroke-width='4'/%3E%3Ccircle cx='20' cy='20' r='10' stroke='%23155f56' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
@@ -41,9 +41,189 @@ label{color:#155f56;background:#fff;border:1px solid #d4ded9;padding:8px 13px;fo
 @media(max-width:880px){.act{gap:7px}#intro{gap:12px}aside{grid-template-columns: .88fr 1.12fr}#camera h2{font-size:18px}#research{font-size:11px}#steps{gap:2px}}
 @media(max-width:560px){.caution{font-size:12px}.logo{letter-spacing:-.65px}#intro h1{font-size:22px}.blurb{font-size:14px}#openCam,label{font-size:13px;padding:8px 10px}aside h2{font-size:15px;line-height:1.22}aside p,.stat{font-size:13px;line-height:1.3}.stat{flex-wrap:nowrap;gap:3px}.stat b{font-size:13px}#pct{font-size:clamp(31px,9.2vw,41px)}#tabs button{font-size:12px;padding:6px 9px}header #research{display:none}figcaption{font-size:13px}header #state{text-align:right}#steps span{font-size:12px;padding:4px 8px}#camera p{font-size:14px}#camera h2{font-size:16px}#camArea{height:min(44dvh,410px)}}
 @media(max-width:368px){#openCam,label{font-size:12px;padding:7px}#openCam{gap:5px}#steps span{font-size:11px;padding:3px 5px}aside{grid-template-columns:1fr}header .logo{font-size:16px}#tabs button{padding:5px 6px}header #state{font-size:10px}#camera h2{font-size:15px}}
+/* In-page navigation and methods */
+:root{--deep:#143e3d;--teal:#12625c;--warm:#98451b;--mist:#e7f4ef;--line:#d4e1dc}
+main{scroll-margin-top:10px}a{color:var(--teal);text-underline-offset:4px}a:focus-visible,summary:focus-visible{outline:3px solid #e47536;outline-offset:3px}
+.jump{justify-content:flex-start;gap:4px 24px;border-bottom:1px solid #dedfd7;flex-wrap:wrap;padding:4px 0}
+.jump a,.end-note a{display:inline-block;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;padding:8px 0;white-space:nowrap}
+.jump a:hover,.end-note a:hover{text-decoration:underline}
+.jump a:first-child{color:#8d421e}
+.study{border-radius:19px;background:#fff;border:1px solid #e4e4db;margin-top:18px;padding:clamp(18px,3vw,34px);scroll-margin-top:14px;color:var(--deep);line-height:1.55}
+.study h2{font:700 clamp(23px,3vw,30px)/1.22 Arial,sans-serif;letter-spacing:-.65px;margin:5px 0 12px}
+.overline{font-size:12px;line-height:1.35;font-weight:bold;color:var(--teal);letter-spacing:1.05px;text-transform:uppercase}
+.study h3,#currentPose{font-size:18px;line-height:1.3;margin:0 0 8px;font-weight:700}
+.study h3.subhead{font-size:21px;margin:28px 0 9px}
+.study p{color:#395555;max-width:99ch;margin:0 0 12px}
+.study p.lead{font-size:17px;color:#244744;max-width:94ch;line-height:1.55}
+.study p.muted,.study p.caption{font-size:14px;margin:14px 0 0;color:#475d5a;max-width:none}
+.study strong{color:#103f3d}
+.chapter,.end-note,.calculation{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+.chapter{margin:0 0 14px}.chapter h2{margin-bottom:0}.launchGuide,#showExample{font-size:14px;color:var(--teal);padding:9px 14px}
+.end-note{padding:17px 3px 8px;color:#566664;font-size:13px}
+.model-row,.split,.phases,.matrix-grid,.binary-metrics{display:grid;gap:22px;grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 10px}
+.model-row>div{border-top:2px solid #4f8e80;padding-top:13px}
+.model-row p,.phases p{font-size:15px;margin:0}
+.calculation{background:#103e3e;border-radius:13px;padding:19px 20px;color:#fff;margin:20px 0 0;font-variant-numeric:tabular-nums}
+.calculation .overline{color:#9be6ce;font-size:11px;margin-bottom:5px}
+.calculation strong{color:#fff}.calculation>div:first-child strong{font-size:clamp(16px,2vw,20px)}.calculation p{color:#d4eee6;margin:0;font-size:14px}
+#showExample{background:#f8fffb;color:#105752;border-color:#f8fffb}
+#showExample:hover{background:#dcf3e8}
+.method-detail{margin-top:18px;border-top:1px solid var(--line)}
+.method-detail summary{color:var(--teal);font-weight:bold;cursor:pointer;padding:15px 2px 1px}
+.method-detail[open] summary{padding-bottom:11px}
+.method-detail p{font-size:14.5px;max-width:98ch}
+.method-detail p:last-child{margin-bottom:0}
+.split{background:var(--mist);border-radius:12px;gap:0;padding:19px 5px}
+.split>div{padding:0 clamp(12px,2vw,26px);border-left:1px solid #bfd8d0}
+.split>div:first-child{border-left:0}
+.split strong{color:var(--teal);font-size:25px;line-height:1.2;margin-right:9px}
+.split span,.binary-metrics dt{font-size:14px;font-weight:600}
+.split small{display:block;font-size:13.5px;color:#3a5e58}
+.phases{grid-template-columns:1fr 1fr;gap:32px;margin:24px 0}
+.phases h3 span{display:inline-grid;place-items:center;vertical-align:2px;border-radius:50%;margin-right:7px;width:24px;height:24px;font-size:13px;color:#fff;background:#14625f}
+.report-table,.cm{width:100%;font-variant-numeric:tabular-nums;font-size:15px;line-height:1.4}
+.report-table{border-collapse:separate;border-spacing:0;text-align:right;margin:18px 0 2px}
+.report-table caption,.study .caption{text-align:left;padding:0 0 9px;font-size:14px;color:#4c625f}
+.report-table th,.report-table td{padding:11px 16px;border-bottom:1px solid #dfe7e3}
+.report-table thead th{color:white;background:#153f3f;border:0;font-size:14px}
+.report-table thead th:first-child{border-radius:10px 0 0 0}
+.report-table thead th:last-child{border-radius:0 10px 0 0}
+.report-table th:first-child{text-align:left;width:47%}
+.report-table tbody th{font-weight:500}
+.report-table tbody tr:nth-child(even){background:#f5f8f6}
+.report-table small{font-size:13px}
+.report-table thead small{color:#d1e7df;font-weight:400}
+.report-table td small{display:inline-block;color:#506b65;margin-left:7px;white-space:nowrap}
+.report-table .primary-result{background:#def3e9;color:#075854}
+.report-table .primary-result>*,.report-table .sensitive td:last-child{font-weight:bold}
+.report-table .sensitive{color:#803913;background:#fdf0e2}
+.report-table .primary-result small{font-weight:400}
+.matrix-grid{grid-template-columns:1.12fr .88fr;gap:28px;margin:25px 0 9px}
+.matrix-grid h3{margin-bottom:10px}
+.cm{text-align:center;border-collapse:separate;border-spacing:3px;table-layout:fixed;margin:0;width:100%}
+.cm th,.cm td{padding:11px 3px;border-radius:7px}
+.cm th{font-size:13px;line-height:1.25}
+.cm thead th{padding-top:0;height:37px;vertical-align:bottom;color:#395955}
+.cm thead th:first-child,.cm tbody th{text-align:left;padding-left:9px}
+.cm tbody th{background:#eef3f1}
+.cm td{background:#fdf0e2;color:#8c3e19;font-weight:bold;font-size:16px}
+.cm td small{display:block;color:#954717;font-weight:400;font-size:13px}
+.cm .match{color:#fff;background:#116762}
+.cm .match small{color:#defff4}
+.binary-metrics{grid-template-columns:repeat(4,1fr);gap:12px 0;padding:16px 0;margin:15px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.binary-metrics>div{padding-left:18px;border-left:1px solid var(--line)}
+.binary-metrics>div:first-child{padding-left:0;border:0}
+.binary-metrics dd{margin:0;font-size:24px;line-height:1.35;font-weight:bold;color:var(--teal)}
+.limit{background:#fff4e9;padding:19px 21px;border-radius:12px;margin-top:21px;border-left:4px solid #c76631}
+.limit h3{color:#843a12}.limit p{font-size:14.5px;color:#644535;max-width:none}.limit p:last-child{margin:0}
+/* Regional framing guide */
+#viewGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:19px}
+#viewGrid button{border-radius:12px;text-align:center;font-size:14px;white-space:normal;padding:10px 2px;line-height:1.45;background:#f2f8f5;border-color:#d6e5de}
+#viewGrid button:nth-child(n+4){background:#f7f5ed;border-color:#e8e4d7}
+#viewGrid button:hover{background:#e5f3eb;border-color:#249a80}
+#viewGrid button svg{display:block;margin:auto auto 5px;width:100%;height:96px}
+#viewGrid small{display:block;color:#416761;font-size:12px;font-weight:normal}
+#camera{width:min(94vw,675px);padding:21px 23px}
+#camera .toolbar{border-bottom:1px solid #dae2dc;padding-bottom:12px}
+#camera #ctitle{font-size:21px}
+.guideLayout{display:grid;grid-template-columns:minmax(0,1fr) 1.13fr;align-items:center;gap:22px;margin:18px 0 0}
+#camArea{width:100%;height:auto;aspect-ratio:270/350;margin:0;border-radius:12px;background:radial-gradient(ellipse at 50% 34%,#315951,#123833 75%)}
+#frame{filter:drop-shadow(0 0 2px #183a39b8)}
+#currentPose{font-size:22px;margin:6px 0 4px}
+#camera #poseHelp{font-size:14px;line-height:1.47;margin:5px 0;min-height:4.4em}
+#steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:14px 0}
+#steps button{font-weight:bold;font-size:13px;line-height:1.4;padding:7px 0;border-radius:9px}
+#steps button small{display:block;font-size:11px;color:inherit;font-weight:normal}
+#camera #note{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:13px;line-height:1.45;text-align:left}
+#camera #msg{font-size:13px;margin:8px 0;line-height:1.35;text-align:left}
+#camera #msg:empty{display:none}
+#camera footer{justify-content:flex-start}#camera footer button{padding:8px 12px}
+#closeCam{padding:7px 12px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:940px){
+ .matrix-grid{grid-template-columns:1fr;gap:22px}
+ .cm th{font-size:14px}
+ .cm thead th{height:30px}
+ .report-table th:first-child{width:42%}
+ .report-table td small{display:block;margin:2px 0 0}
+ .model-row,.phases{gap:16px}
+ .study h3{font-size:17px}
+ #viewGrid{grid-template-columns:repeat(3,1fr)}
+ .jump{gap:2px 17px}
+}
+@media(max-width:720px){
+ .model-row,.phases{grid-template-columns:1fr;gap:18px}
+ .model-row>div{border-top:1px solid var(--line)}
+ .split{grid-template-columns:1fr;padding:4px 12px}
+ .split>div{border:0;border-top:1px solid #cbded7;display:grid;grid-template-columns:46px 1fr 1.3fr;align-items:center;gap:6px;padding:9px 0}
+ .split>div:first-child{border:0}
+ .split small{font-size:12.5px;line-height:1.35}.split strong{font-size:20px}.split span{font-size:13px}
+ .jump{gap:0 14px;justify-content:flex-start;padding:6px 0}
+ .jump a{font-size:13px;padding:5px 0}
+ .study{padding:18px 16px;border-radius:16px}
+ .study p.lead{font-size:16px}
+ .study h2{font-size:23px;letter-spacing:-.45px}
+ .study h3.subhead{font-size:19px}
+ .calculation{padding:15px;align-items:flex-start;gap:14px;flex-direction:column}
+ .report-table th,.report-table td{padding:10px 7px;font-size:14px}
+ .report-table thead th,.cm th{font-size:13px}
+ .report-table thead small,.report-table td small{font-size:12px}
+ .report-table caption{font-size:13px}
+ .binary-metrics{grid-template-columns:repeat(2,1fr)}.binary-metrics>div:nth-child(odd){border:0;padding:0}
+ .limit{padding:16px 14px}
+}
+@media(max-width:550px){
+ #camera{max-height:96dvh;padding:14px}
+ #camera #ctitle{font-size:17px}
+ #camera #closeCam{font-size:13px;padding:6px 10px}
+ #camera .toolbar{padding:0 0 9px}
+ .guideLayout{display:flex;gap:10px;flex-direction:column;margin-top:10px}
+ #camArea{height:clamp(142px,33dvh,292px);width:auto;max-width:100%;margin:0 auto}
+ .poseText{width:100%}#camera #poseHelp{min-height:0;font-size:13.5px}
+ #camera #currentPose{font-size:18px;margin:2px 0}
+ #camera footer{justify-content:center}
+ #camera #note{font-size:12px;margin-top:10px;padding-top:8px}
+ #steps{margin:9px 0;gap:4px}#steps button{padding:4px 0;font-size:12.5px}
+ .chapter{gap:12px}.study .overline{font-size:11px}
+ .report-table{table-layout:fixed}
+ .report-table thead th,.report-table tbody th,.report-table td{font-size:13px;line-height:1.35;padding:9px 5px}
+ .report-table th:first-child{width:38%}
+ .report-table.tuning th:first-child{width:48%}
+ .report-table td small{font-size:11px}
+ .cm th{font-size:12px;overflow-wrap:anywhere}
+ .cm th,.cm td{padding:10px 2px;font-size:12px}
+ .cm td{font-size:13px}.cm td small{font-size:12px}
+ .cm thead th:first-child,.cm tbody th{padding-left:4px}
+ #viewGrid{gap:6px}#viewGrid button{font-size:13px}
+ .end-note{gap:0}
+}
+@media(max-width:390px){
+ .study{padding:17px 11px}
+ .report-table th:first-child{width:35%}
+ .report-table td small{font-size:10.5px}
+ .report-table thead th,.report-table tbody th,.report-table td{padding:8px 3px;font-size:12px}
+ .cm td,.cm th{font-size:11.5px;letter-spacing:-.25px}
+ .cm th{font-size:11px;padding-inline:0;letter-spacing:-.3px}.cm td small{font-size:11px}
+ .cm thead th:first-child,.cm tbody th{padding-left:1px;text-align:center}
+ .split{padding:4px 8px}
+ .calculation{padding:14px 11px}.calculation strong,.calculation>div:first-child strong{font-size:15px}
+}
+@media print{
+ body{background:#fff}main{padding:0}
+ .jump,.act,.launchGuide,#showExample,#save,.end-note{display:none}
+ .study{padding:12px 0;border:0}
+ .matrix-grid{display:block}.matrix-grid>div,.report-table,tr,.limit,.calculation,.split,.model-row,.phases>div{break-inside:avoid}
+ .study h2,.study h3{break-after:avoid}
+ .study *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+
+@media(max-width:340px){.cm{border-spacing:2px}.cm th{font-size:10.5px;letter-spacing:-.35px}.cm td{padding-inline:1px}}
 </style>
-<main>
+<main id="demo">
 <header><div id="appTop"><div dir="ltr" class="logo"><span></span>Derma AI Tracker</div><div id="research">Research prototype</div></div><div id="state" role="status">Loading the model…</div></header>
+<nav class="jump" aria-label="Explore Derma AI Tracker">
+<a href="#demo">Interactive demo</a><a href="#framing">Six views</a><a href="#model">About DermaNet</a><a href="#training">Training</a><a href="#results">Test results</a><a href="#confusion-matrix">Confusion matrix</a>
+</nav>
 <div class="flex" id="intro"><div><h1>Lesion area on a synthetic skin patch</h1><p class="blurb">The AI outlines the lesion and estimates the percentage of visible skin it covers.</p></div>
 <div class="act"><button id="openCam" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 6h4l1.5-3h5L16 6h4q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4"/></svg>Framing guide</button>
 <label>Open synthetic image<input title="256 × 256 PNG or JPEG only" type="file" accept="image/png,image/jpeg" id="file"></label></div></div>
@@ -60,20 +240,161 @@ label{color:#155f56;background:#fff;border:1px solid #d4ded9;padding:8px 13px;fo
 <button id="save" disabled>Download AI lesion mask (PNG)</button></aside>
 </div>
 <div class="samples"><nav><h2>Synthetic test samples</h2><small>Images are processed in your browser</small></nav><div id="examples" class="thumbs"></div></div>
-<div class="foot"><strong>Research use only.</strong> The percentage is the area outlined by the AI divided by the visible skin area in this image. The reference outline comes from the synthetic image generator. Absolute error is shown in percentage points (pp). Color balance can affect the estimate. This prototype cannot diagnose skin conditions or measure total body surface area involvement. It has not been clinically validated.</div>
+<div class="foot"><strong>Research use only.</strong> The estimate applies to visible skin in this image. Absolute error is measured in percentage points (pp). The prototype has not been clinically validated. It cannot diagnose disease or measure whole-body involvement.</div>
+<section id="framing" class="study" aria-labelledby="framing-title">
+  <div class="chapter">
+    <div><div class="overline">Imaging guide</div><h2 id="framing-title">Six views of the body</h2></div>
+    <button class="launchGuide" id="overviewOpen" aria-haspopup="dialog">Open framing guide</button>
+  </div>
+  <p>Practice with a mannequin. Frame the head, upper body and lower body from the front, then repeat from the back. Select a view to see its framing guide without turning on the camera.</p>
+  <div id="viewGrid"><button type="button" data-view="0" aria-haspopup="dialog" aria-label="View 1, head, front"><svg viewBox="0 0 270 350" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g id="outline0"><path d="M91 245L89 269Q86 283 65 288L27 301M179 245L181 269Q184 283 205 288L243 301 M55 130Q39 115 40 147Q41 171 57 174M215 130Q231 115 230 147Q229 171 213 174"/><path d="M54 123Q53 38 135 37Q217 38 216 123L210 177Q206 211 184 229L153 252Q135 262 117 252L86 229Q64 211 60 177Z M80 121Q93 116 111 122M159 122Q177 116 190 121 M85 134Q97 139 108 134M162 134Q173 139 185 134M135 140L129 164Q134 168 142 164M118 191Q135 197 152 191M93 269L135 291L177 269"/></g></svg><small>1 · Front</small>Head</button>
+<button type="button" data-view="1" aria-haspopup="dialog" aria-label="View 2, upper body, front"><svg viewBox="0 0 270 350" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g id="outline1"><path d="M109 41V57Q107 64 87 69L50 77Q34 82 30 107L18 207L12 300M161 41V57Q163 64 183 69L220 77Q236 82 240 107L252 207L258 300 M66 127L57 211L47 300M204 127L213 211L223 300M66 127Q75 170 78 201T71 272L68 309M204 127Q195 170 192 201T199 272L202 309 M70 278Q135 289 200 278"/><path d="M91 68Q135 114 179 68M135 92V119M35 113L64 119M206 119L235 113M99 145H118V169H99Z M72 256Q135 267 198 256 M127 262L135 276L143 262"/></g></svg><small>2 · Front</small>Upper body</button>
+<button type="button" data-view="2" aria-haspopup="dialog" aria-label="View 3, lower body, front"><svg viewBox="0 0 270 350" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g id="outline2"><path d="M86 36Q68 82 81 123L90 172Q85 190 91 221L99 283M184 36Q202 82 189 123L180 172Q185 190 179 221L171 283 M122 283L126 219Q130 188 126 172L135 109L144 172Q140 188 144 219L148 283 M86 36Q135 46 184 36 M77 67Q135 77 193 67"/><path d="M99 283L83 299Q79 305 84 312Q97 320 123 311L122 283 M171 283L187 299Q191 305 186 312Q173 320 147 311L148 283 M98 174Q108 179 119 174M151 174Q162 179 172 174 M79 78L102 56M191 78L168 56M135 70V93"/></g></svg><small>3 · Front</small>Lower body</button>
+<button type="button" data-view="3" aria-haspopup="dialog" aria-label="View 4, head, back"><svg viewBox="0 0 270 350" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g id="outline3"><path d="M91 245L89 269Q86 283 65 288L27 301M179 245L181 269Q184 283 205 288L243 301 M55 130Q39 115 40 147Q41 171 57 174M215 130Q231 115 230 147Q229 171 213 174"/><path d="M54 126Q54 38 135 37Q216 38 216 126L210 171Q205 192 184 215L178 253M92 253L86 215Q65 192 60 171Z M85 212Q135 232 185 212M106 242Q115 228 135 228Q155 228 164 242 M96 274Q135 290 174 274"/></g></svg><small>4 · Back</small>Head</button>
+<button type="button" data-view="4" aria-haspopup="dialog" aria-label="View 5, upper body, back"><svg viewBox="0 0 270 350" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g id="outline4"><path d="M109 41V57Q107 64 87 69L50 77Q34 82 30 107L18 207L12 300M161 41V57Q163 64 183 69L220 77Q236 82 240 107L252 207L258 300 M66 127L57 211L47 300M204 127L213 211L223 300M66 127Q75 170 78 201T71 272L68 309M204 127Q195 170 192 201T199 272L202 309 M70 278Q135 289 200 278"/><path d="M89 69Q135 88 181 69M64 116Q135 125 206 116M135 123V232 M77 250Q135 260 193 250 M34 115L64 122M206 122L236 115"/></g></svg><small>5 · Back</small>Upper body</button>
+<button type="button" data-view="5" aria-haspopup="dialog" aria-label="View 6, lower body, back"><svg viewBox="0 0 270 350" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><g id="outline5"><path d="M86 36Q68 82 81 123L90 172Q85 190 91 221L99 283M184 36Q202 82 189 123L180 172Q185 190 179 221L171 283 M122 283L126 219Q130 188 126 172L135 109L144 172Q140 188 144 219L148 283 M86 36Q135 46 184 36 M77 67Q135 77 193 67"/><path d="M99 283L94 296L96 311Q108 316 123 311L122 283M148 283L147 311Q162 316 174 311L176 296L171 283M99 294Q111 298 122 294M148 294Q159 298 171 294M85 62L108 63L108 82L97 87L85 81ZM185 62L162 63L162 82L173 87L185 81ZM92 181L121 178M149 178L178 181"/></g></svg><small>6 · Back</small>Lower body</button>
+</div>
+  <p class="muted"><strong>Preview only.</strong> The guide does not record, analyze or combine these views. The area estimates above apply only to individual synthetic skin patches.</p>
+</section>
+
+<section id="model" class="study" aria-labelledby="model-title">
+  <div class="overline">Model overview</div>
+  <h2 id="model-title">How DermaNet outlines a lesion</h2>
+  <p class="lead">DermaNet is a lightweight model we built for Derma AI Tracker using a U-Net architecture adapted for this task. We trained it from scratch in PyTorch on synthetic skin images. It outlines the simulated lesion in the current image and estimates how much of the visible skin it covers.</p>
+  <div class="model-row">
+    <div><h3>What the model sees</h3><p>A 256 × 256 color image of a single skin patch. The model analyzes the image in your browser.</p></div>
+    <div><h3>What it marks</h3><p>It labels each pixel as background, unaffected skin or lesion. This process is called <strong>semantic segmentation</strong>. The edge of the lesion region forms the AI outline.</p></div>
+    <div><h3>What it measures</h3><p>It divides the number of lesion pixels by all visible skin pixels, including the lesion, and multiplies by 100. Background pixels are excluded.</p></div>
+  </div>
+  <div class="calculation">
+    <div><div class="overline">Example from sample 2</div><strong>16,300 ÷ 64,689 × 100 = 25.20%</strong></div>
+    <div><strong>Reference area 25.25%</strong><p>The estimate differs by 0.05 percentage points.</p></div>
+    <button type="button" id="showExample">View sample 2</button>
+  </div>
+  <p class="muted">The area describes this image only. DermaNet cannot identify a disease, forecast progression or measure involvement across the whole body.</p>
+  <details class="method-detail"><summary>Network architecture and output</summary>
+    <p>DermaNet has <strong>21,203 trainable parameters</strong>. A fixed color transform feeds an encoder with three downsampling stages. The decoder enlarges the features and combines them with matching encoder features through skip connections to recover fine edges.</p>
+    <p>For each pixel, the model chooses the class with the highest score. The lesion pixels form a binary mask that follows the lesion boundary. A rectangular bounding box would also include surrounding skin. In sample 2, the smallest upright rectangle enclosing the AI outline covers 38.41% of visible skin, compared with 25.20% for the lesion mask.</p>
+  </details>
+</section>
+
+<section id="training" class="study" aria-labelledby="training-title">
+  <div class="overline">Development</div>
+  <h2 id="training-title">Training and fine-tuning</h2>
+  <p>The original dataset contained <strong>1,000 unique synthetic images</strong>. The generator used six base colors and created two reference masks per image, one for skin and one for the lesion. Three simulated patterns represented eczema, psoriasis and vitiligo. The model groups all three patterns into one lesion class.</p>
+  <div class="split">
+    <div><strong>800</strong><span>Training</span><small>588 with a lesion · 212 without</small></div>
+    <div><strong>100</strong><span>Validation</span><small>79 with a lesion · 21 without</small></div>
+    <div><strong>100</strong><span>Testing</span><small>83 with a lesion · 17 without</small></div>
+  </div>
+  <div class="phases">
+    <div><h3><span>1</span>Learning lesion boundaries</h3><p>We trained on random 96 × 96 crops in batches of 16. We flipped and transposed the crops and varied brightness and color slightly. Validation selected the model saved at epoch 27 of 32.</p></div>
+    <div><h3><span>2</span>Adapting to light and color</h3><p>Starting from that model, we trained for 38 more epochs. We varied exposure by up to 12% and shifted red and blue in opposite directions by up to 6.7%. Validation selected epoch 38.</p></div>
+  </div>
+  <details class="method-detail"><summary>Optimizer, loss function and model selection</summary>
+    <p>We used AdamW with a OneCycle learning rate schedule. The peak learning rate was 0.006 in stage 1 and 0.0025 in stage 2. The training loss combined cross-entropy, 0.75 × lesion Dice loss and 0.25 × skin Dice loss.</p>
+    <p>The validation score rewarded overlap with the reference masks and penalized area errors, markings on lesion-free patches and failure to identify skin. Stage 2 also evaluated changes in lighting and color. The test images were excluded from training and checkpoint selection.</p>
+  </details>
+  <h3 class="subhead">Did fine-tuning help?</h3>
+  <p>Area estimates improved under simulated color shifts. On the unchanged test images, mean absolute error rose slightly, from 0.312 to 0.394 percentage points.</p>
+  <table class="report-table tuning">
+   <caption>Mean absolute area error in percentage points (pp). Lower values indicate smaller errors.</caption>
+   <thead><tr><th scope="col">Image condition</th><th scope="col">Baseline</th><th scope="col">Final model</th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Original test images</th><td>0.312</td><td>0.394</td></tr>
+    <tr><th scope="row">Validation, unchanged</th><td>0.355</td><td>0.405</td></tr>
+    <tr><th scope="row">Validation, 10% brighter</th><td>3.495</td><td>2.071</td></tr>
+    <tr><th scope="row">Validation, red +5% and blue −5%</th><td>11.054</td><td>3.577</td></tr>
+    <tr class="sensitive"><th scope="row">Validation, red −5% and blue +5%</th><td>18.300</td><td>14.992</td></tr>
+   </tbody>
+  </table>
+  <p class="muted"><strong>Color balance remains a limitation.</strong> Reducing red by 5% and increasing blue by 5% still produced a mean error of nearly 15 percentage points.</p>
+</section>
+
+<section id="results" class="study" aria-labelledby="results-title">
+  <div class="overline">Synthetic evaluation</div>
+  <h2 id="results-title">Test results</h2>
+  <p class="lead">The final model estimated lesion area within one percentage point of the reference in <strong>91 of 100</strong> original test images and <strong>222 of 240</strong> new simulations.</p>
+  <p>We evaluated both model versions on the same 100 original test images. After choosing the final model, we checked it on 240 new images from the same generator. The eight interactive samples above come from the original test set.</p>
+  <table class="report-table scores">
+   <caption>Model performance on synthetic patches. Values in parentheses are 95% bootstrap intervals.</caption>
+   <thead><tr><th scope="col">Metric</th><th scope="col">Original test<br><small>100 images</small></th><th scope="col">New simulations<br><small>240 images</small></th></tr></thead>
+   <tbody>
+    <tr><th scope="row">Images with a lesion</th><td>83 of 100</td><td>180 of 240</td></tr>
+    <tr><th scope="row">Three-class pixel accuracy</th><td>99.30%<small>(99.19–99.40)</small></td><td>99.26%<small>(99.15–99.36)</small></td></tr>
+    <tr><th scope="row">Mean lesion Dice</th><td>97.87%<small>(97.27–98.40)</small></td><td>97.82%<small>(97.41–98.19)</small></td></tr>
+    <tr><th scope="row">Mean lesion IoU</th><td>95.96%</td><td>95.86%</td></tr>
+    <tr class="primary-result"><th scope="row">Mean absolute area error (pp)</th><td>0.394<small>(0.293–0.511)</small></td><td>0.362<small>(0.294–0.438)</small></td></tr>
+    <tr><th scope="row">Within 1 percentage point</th><td>91 of 100</td><td>222 of 240</td></tr>
+    <tr><th scope="row">Largest absolute error (pp)</th><td>3.21</td><td>5.44</td></tr>
+    <tr><th scope="row">Lesion-free images with any false mark</th><td>7 of 17</td><td>30 of 60</td></tr>
+   </tbody>
+  </table>
+  <p class="muted"><strong>Reading the results.</strong> Pixel accuracy counts correctly labeled pixels across all three classes. Dice and intersection over union (IoU) measure how closely the AI region matches the reference. We averaged them over images with lesions only. Area error includes every image.</p>
+  <details class="method-detail"><summary>Statistical and software checks</summary>
+    <p>We resampled whole images 10,000 times to estimate the 95% intervals. These intervals reflect variation within the simulation. The 240 new images used a different random seed (20261229) and the same generator. The browser model and the ONNX export assigned identical labels to all pixels across the 340 images.</p>
+  </details>
+</section>
+
+<section id="confusion-matrix" class="study" aria-labelledby="matrix-title">
+  <div class="overline">Original test set · 100 synthetic images</div>
+  <h2 id="matrix-title">Confusion matrix</h2>
+  <p>Each cell shows a pixel count and the percentage of its row. <strong>Rows</strong> show the reference labels. <strong>Columns</strong> show the labels assigned by the AI. Both tables use the same 6,553,600 pixels.</p>
+  <div class="matrix-grid">
+   <div><h3>Three pixel classes</h3>
+    <table class="cm"><caption class="sr-only">Reference and AI labels for all three pixel classes</caption><thead><tr><th scope="col">Reference / AI</th><th scope="col">Background</th><th scope="col">Unaffected skin</th><th scope="col">Lesion</th></tr></thead><tbody>
+<tr><th scope="row">Background</th><td class="match">772,088<small>99.31%</small></td><td>5,245<small>0.67%</small></td><td>95<small>0.01%</small></td></tr>
+<tr><th scope="row">Unaffected skin</th><td>2,377<small>0.06%</small></td><td class="match">4,163,788<small>99.58%</small></td><td>15,186<small>0.36%</small></td></tr>
+<tr><th scope="row">Lesion</th><td>512<small>0.03%</small></td><td>22,611<small>1.42%</small></td><td class="match">1,571,698<small>98.55%</small></td></tr>
+</tbody></table>
+    <p class="caption"><strong>99.30% pixel accuracy.</strong> The most common error was marking 22,611 lesion pixels as unaffected skin.</p>
+   </div>
+   <div><h3>Lesion versus all other pixels</h3>
+    <table class="cm"><caption class="sr-only">Lesion versus other pixels</caption><thead><tr><th scope="col">Reference / AI</th><th scope="col">Lesion</th><th scope="col">Other pixels</th></tr></thead><tbody>
+<tr><th scope="row">Lesion</th><td class="match">1,571,698<small>98.55%</small></td><td>23,123<small>1.45%</small></td></tr>
+<tr><th scope="row">Other pixels</th><td>15,281<small>0.31%</small></td><td class="match">4,943,498<small>99.69%</small></td></tr>
+</tbody></table>
+    <p class="caption"><strong>99.41% binary pixel accuracy.</strong> This groups background and unaffected skin together. The AI missed 23,123 lesion pixels and marked 15,281 extra pixels.</p>
+   </div>
+  </div>
+  <dl class="binary-metrics">
+    <div><dt>Precision</dt><dd>99.04%</dd></div>
+    <div><dt>Sensitivity</dt><dd>98.55%</dd></div>
+    <div><dt>Specificity</dt><dd>99.69%</dd></div>
+    <div><dt>Pooled Dice</dt><dd>98.79%</dd></div>
+  </dl>
+  <p class="muted">These four measures describe lesion pixels. Pooled Dice combines pixel counts across all images. Mean lesion Dice gives equal weight to each image with a lesion.</p>
+  <div class="limit"><h3>What this means for clinical use</h3>
+   <p>The model marked small areas in 7 of the 17 lesion-free test images. The largest false mark covered 0.09% of visible skin. A highlighted region alone cannot establish a diagnosis.</p>
+   <p>All testing used synthetic patches. Clinical performance remains unknown. Further work would require independent patient images, dermatologist-reviewed outlines and repeat measurements across cameras and lighting conditions. A whole-body estimate would also require matching overlapping views and accounting for unseen skin.</p>
+  </div>
+</section>
+<div class="end-note"><span>Derma AI Tracker · Research prototype</span><a href="#demo">Back to the demo ↑</a></div>
 </main>
 <dialog id="camera" aria-labelledby="ctitle">
-<div class="toolbar"><h2 id="ctitle">Full-body framing guide</h2><button id="closeCam">Close</button></div>
-<p>Use a mannequin. Adjust your distance until the head and feet fit inside the frame. Select the next view to practice positioning.</p>
-<div id="steps"><span>Anterior</span><span>Right</span><span>Posterior</span><span>Left</span></div>
-<div id="camArea"><video id="feed" autoplay muted playsinline></video><svg id="frame" viewBox="0 0 270 480" fill="none" stroke-linecap="round" aria-hidden="true">
-<path stroke="#73ebc5" stroke-width="4" d="M24 65V26H63 M207 26H246V65 M24 415V454H63 M207 454H246V415"/>
-<g stroke="#eefcf9" stroke-opacity=".72" stroke-width="2.3" stroke-dasharray="6 7">
-<ellipse cx="135" cy="81" rx="23" ry="30"/><path d="M124 109L123 119Q82 126 80 146L57 279Q58 292 70 282L99 175L95 248L101 421L118 421L135 262L152 421L169 421L175 248L171 175L200 282Q212 292 213 279L190 146Q188 126 147 119L146 109"/></g></svg></div>
-<div id="msg" role="status"></div>
-<footer><button id="start">Start preview</button><button id="advance" hidden>Next view</button><button id="stopCam" hidden>Stop camera</button></footer>
-<p id="note">Preview only. With your permission, the camera displays a live view. No frames are saved, transmitted or analyzed. Closing this window stops the camera.</p>
+ <div class="toolbar"><h2 id="ctitle">Six-view framing guide</h2><button id="closeCam">Close</button></div>
+ <div class="guideLayout">
+  <div id="camArea">
+   <video id="feed" autoplay muted playsinline></video>
+   <svg id="frame" viewBox="0 0 270 350" fill="none" stroke-linecap="round" aria-hidden="true">
+   <path stroke="#87ebc5" stroke-width="3" d="M15 43V15H43 M227 15H255V43 M15 307V335H43 M227 335H255V307"/>
+   <g id="guideOutline" stroke="#edfffa" stroke-width="2.6" stroke-linejoin="round"></g>
+   </svg>
+  </div>
+  <div class="poseText">
+   <div aria-live="polite" aria-atomic="true">
+    <div id="viewCount" class="overline"></div>
+    <h3 id="currentPose"></h3>
+    <p id="poseHelp"></p>
+   </div>
+   <div id="steps" aria-label="Choose a view"><button type="button" aria-label="View 1, head, front" aria-pressed="false"><small>1 · Front</small>Head</button><button type="button" aria-label="View 2, upper body, front" aria-pressed="false"><small>2 · Front</small>Upper</button><button type="button" aria-label="View 3, lower body, front" aria-pressed="false"><small>3 · Front</small>Lower</button><button type="button" aria-label="View 4, head, back" aria-pressed="false"><small>4 · Back</small>Head</button><button type="button" aria-label="View 5, upper body, back" aria-pressed="false"><small>5 · Back</small>Upper</button><button type="button" aria-label="View 6, lower body, back" aria-pressed="false"><small>6 · Back</small>Lower</button></div>
+   <p id="msg" role="status"></p>
+   <footer><button id="start">Start preview</button><button id="advance" hidden>Next view</button><button id="stopCam" hidden>Stop camera</button></footer>
+  </div>
+ </div>
+ <p id="note"><strong>Practice with a mannequin only.</strong> Camera access is optional. Frames are never saved, transmitted or analyzed. Closing this guide stops the camera.</p>
 </dialog>
+
 <script>
 const samples=[], data=`
 eNrsunlYjV30+H06zfMojZyTUioVknT2uiuZknmO9BiLyJh5KjQXlQgZSiEZCok6e92RDCFjmSmJUMiQeXjvcxp5PL/3ev953+/vvX6u63nOvtda+27fe6/9
@@ -6038,9 +6359,29 @@ $('save').onclick=()=>{if(!current)return;let c=document.createElement('canvas')
 f.putImageData(a,0,0);let link=document.createElement('a');link.download=current.id.startsWith('DERMA')?current.id+'_lesion.png':'local_lesion.png';link.href=c.toDataURL('image/png');link.click()};
 (async()=>{try{await boot()}catch{$('state').textContent='Model unavailable. Use a current browser with WebAssembly and DecompressionStream support.'}})();
 
-const dlg=$('camera'),feed=$('feed'),steps=[...$('steps').children];
+const dlg=$('camera'),feed=$('feed'),steps=[...$('steps').querySelectorAll('button')];
+const regions=['Head','Upper body','Lower body'];
+const guidance=[
+ 'Face the mannequin toward the camera. Include the top of the head, both ears and the chin.',
+ 'Keep the mannequin facing forward. Frame the shoulders, chest and abdomen down to the waist.',
+ 'From the front, include the waist, both legs and the feet.',
+ 'Turn the mannequin away from the camera. Include the crown, both ears and the nape.',
+ 'From behind, include both shoulders and the entire back down to the waist.',
+ 'From behind, frame the waist, both legs and the heels.'
+];
 let stream=null,attempt=0,pose=0;
-function markPose(n){pose=n;steps.forEach((s,i)=>{s.setAttribute('aria-current',String(i===n));s.classList.toggle('past',i<n)});$('advance').textContent=n===3?'Finish':'Next view'}
+function markPose(n){
+ pose=n;
+ steps.forEach((s,i)=>{
+  s.setAttribute('aria-pressed',String(i===n));
+ });
+ $('guideOutline').replaceChildren($('outline'+n).cloneNode(true));
+ $('guideOutline').firstElementChild.removeAttribute('id');
+ $('viewCount').textContent='View '+(n+1)+' of '+steps.length;
+ $('currentPose').textContent=regions[n%3]+' · '+(n<3?'Front':'Back');
+ $('poseHelp').textContent=guidance[n];
+ $('advance').textContent=n===steps.length-1?'Finish':'Next view';
+}
 function stopPreview(){
  attempt++;
  if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -6048,22 +6389,37 @@ function stopPreview(){
  $('advance').hidden=$('stopCam').hidden=true;
  $('start').hidden=false;$('start').disabled=false;
 }
-$('closeCam').onclick=()=>{stopPreview();dlg.close()};
+function showGuide(n){
+ markPose(n);$('msg').textContent='';dlg.showModal();dlg.scrollTop=0;
+}
+steps.forEach((s,i)=>{s.onclick=()=>{markPose(i);$('msg').textContent=''}});
+document.querySelectorAll('[data-view]').forEach(s=>{s.onclick=()=>showGuide(Number(s.dataset.view))});
+$('closeCam').onclick=()=>dlg.close();
 dlg.onclose=stopPreview;
-$('openCam').onclick=()=>{markPose(0);$('msg').textContent='';dlg.showModal()};
-$('stopCam').onclick=()=>{stopPreview();markPose(0);$('msg').textContent='Camera stopped.'};
-$('advance').onclick=()=>{if(!stream)return;if(pose<3)markPose(pose+1);else{stopPreview();markPose(4);$('msg').textContent='All four views complete. No images were saved.'}};
+$('openCam').onclick=$('overviewOpen').onclick=()=>showGuide(0);
+$('stopCam').onclick=()=>{stopPreview();$('msg').textContent='Camera stopped.'};
+$('advance').onclick=()=>{
+ if(!stream)return;
+ if(pose<steps.length-1)markPose(pose+1);
+ else{stopPreview();markPose(0);$('msg').textContent='Guide finished. No images were saved.'}
+};
 window.addEventListener('pagehide',stopPreview);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&dlg.open){stopPreview();markPose(0);$('msg').textContent='Preview paused when you left the page. Restart to continue.'}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dlg.open){stopPreview();$('msg').textContent='Preview paused when you left the page. Restart to continue.'}});
 $('start').onclick=async()=>{
- const ticket=++attempt;markPose(0);$('msg').textContent='';$('start').disabled=true;
- if(!navigator.mediaDevices?.getUserMedia){$('msg').textContent='Camera preview requires a compatible browser and a secure connection. You can still explore the samples.';$('start').disabled=false;return}
+ const ticket=++attempt;$('msg').textContent='';$('start').disabled=true;
+ if(!navigator.mediaDevices?.getUserMedia){$('msg').textContent='Camera access requires a compatible browser and a secure connection. You can still explore all six views.';$('start').disabled=false;return}
  try{
  let s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
  if(ticket!==attempt||!dlg.open||document.hidden){s.getTracks().forEach(t=>t.stop());return}
- stream=s;feed.srcObject=s;await feed.play();if(ticket!==attempt)return;
+ stream=s;feed.srcObject=s;await feed.play();if(ticket!==attempt||!dlg.open)return;
  $('start').hidden=true;$('advance').hidden=false;$('stopCam').hidden=false;
  s.getVideoTracks()[0].addEventListener('ended',()=>{if(stream===s){stopPreview();$('msg').textContent='Camera stream ended.'}},{once:true});
- }catch(err){if(ticket!==attempt)return;stopPreview();$('msg').textContent=err.name==='NotAllowedError'?'Camera permission was not granted. You can still explore the samples.':'Unable to start the camera. You can still explore the samples.'}
+ }catch(err){if(ticket!==attempt)return;stopPreview();$('msg').textContent=err.name==='NotAllowedError'?'Camera permission was not granted. You can still explore all six views.':'Unable to start the camera. You can still explore all six views.'}
+};
+$('showExample').onclick=async()=>{
+ if(!wasm||waiting||!samples[1])return;
+ await select(samples[1]);
+ $('raw').closest('article').scrollIntoView({block:'start'});
+ document.querySelector('[data-m="pred"]').focus({preventScroll:true});
 };
 </script></html>

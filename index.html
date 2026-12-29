@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en" dir="ltr">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8LJ4oNEemisKaT+GtD/cw0izOBd6oZHuTMKV3M8Abpc=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eyJa4rAEPpNCPo02zTNIECWNgNZiqkHM1YWzNQE4/qA=' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob:; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Derma AI Tracker | Research prototype</title>
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="An interactive dermatology research prototype for lesion segmentation on synthetic skin patches. Includes a separate camera framing guide.">
@@ -44,23 +44,23 @@ label{color:#155f56;background:#fff;border:1px solid #d4ded9;padding:8px 13px;fo
 </style>
 <main>
 <header><div id="appTop"><div dir="ltr" class="logo"><span></span>Derma AI Tracker</div><div id="research">Research prototype</div></div><div id="state" role="status">Loading the model…</div></header>
-<div class="flex" id="intro"><div><h1>Lesion area on a synthetic skin patch</h1><p class="blurb">Select a sample to compare the predicted lesion mask with the reference mask.</p></div>
+<div class="flex" id="intro"><div><h1>Lesion area on a synthetic skin patch</h1><p class="blurb">The AI outlines the lesion and estimates the percentage of visible skin it covers.</p></div>
 <div class="act"><button id="openCam" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M4 6h4l1.5-3h5L16 6h4q2 0 2 2v11q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="13" r="4"/></svg>Framing guide</button>
 <label>Open synthetic image<input title="256 × 256 PNG or JPEG only" type="file" accept="image/png,image/jpeg" id="file"></label></div></div>
 <div id="warning" role="alert"></div>
 <p class="caution"><b>Synthetic images only.</b> Do not use patient photographs. This prototype is for research use only.</p>
 <div class="shell">
 <article>
-<div class="toolbar"><div id="tabs"><button data-m="pred" aria-pressed="true">Prediction</button><button data-m="ref">Reference</button><button data-m="diff">Differences</button></div><span id="spec" dir="ltr"></span></div>
-<div class="views"><figure><figcaption>Input image</figcaption><canvas role="img" aria-label="Original synthetic skin patch" width="256" height="256" id="raw"></canvas></figure>
-<figure><figcaption id="cap">Predicted mask</figcaption><canvas role="img" aria-label="Lesion mask or pixel comparison" width="256" height="256" id="mask"></canvas></figure></div><div id="legend"></div>
+<div class="toolbar"><div id="tabs"><button data-m="pred" aria-pressed="true">AI outline</button><button data-m="ref">Reference</button><button data-m="diff">Differences</button></div><span id="spec" dir="ltr"></span></div>
+<div class="views"><figure><figcaption>Original image</figcaption><canvas role="img" aria-label="Original synthetic skin patch" width="256" height="256" id="raw"></canvas></figure>
+<figure><figcaption id="cap">AI lesion outline</figcaption><canvas role="img" aria-label="Highlighted lesion or differences from the reference" width="256" height="256" id="mask"></canvas></figure></div><div id="legend"></div>
 </article>
-<aside><div><h2>Estimated lesion area</h2><div id="pct" aria-live="polite">—</div><p>of visible skin in this image</p><div class="meter"><div id="bar"></div></div></div>
-<div><div class="stat">Reference area<b id="gt">—</b></div><div class="stat">Absolute error (pp)<b id="err">—</b></div><div class="stat">Lesion pixels<b id="lp">—</b></div><div class="stat">Skin pixels<b id="sp">—</b></div></div>
-<button id="save" disabled>Download predicted mask</button></aside>
+<aside><div><h2>AI-estimated area</h2><div id="pct" aria-live="polite">—</div><p>of visible skin in this image</p><div class="meter"><div id="bar"></div></div></div>
+<div><div class="stat">Reference area<b id="gt">—</b></div><div class="stat">Absolute error (pp)<b id="err">—</b></div><div class="stat">Lesion pixels<b id="lp">—</b></div><div class="stat">Visible skin pixels<b id="sp">—</b></div></div>
+<button id="save" disabled>Download AI lesion mask (PNG)</button></aside>
 </div>
 <div class="samples"><nav><h2>Synthetic test samples</h2><small>Images are processed in your browser</small></nav><div id="examples" class="thumbs"></div></div>
-<div class="foot"><strong>Research use only.</strong> The model divides predicted lesion pixels by all predicted skin pixels. Absolute error is shown in percentage points (pp). Color balance can affect the estimate. This prototype cannot diagnose skin conditions or measure total body surface area involvement. It has not been clinically validated.</div>
+<div class="foot"><strong>Research use only.</strong> The percentage is the area outlined by the AI divided by the visible skin area in this image. The reference outline comes from the synthetic image generator. Absolute error is shown in percentage points (pp). Color balance can affect the estimate. This prototype cannot diagnose skin conditions or measure total body surface area involvement. It has not been clinically validated.</div>
 </main>
 <dialog id="camera" aria-labelledby="ctitle">
 <div class="toolbar"><h2 id="ctitle">Full-body framing guide</h2><button id="closeCam">Close</button></div>
@@ -5981,8 +5981,8 @@ function render(){
   base.data[i*4+3]=out.data[i*4+3]=255;
  }
  ctx('raw').putImageData(base,0,0);ctx('mask').putImageData(out,0,0);
- $('legend').textContent=mode==='diff'?'Orange marks false positives. Blue marks false negatives.':(mode==='pred'&&!sum(les))|| (mode==='ref'&&!sum(ref))?'No lesion pixels in this mask.':'Teal highlights the segmented lesion.';
- $('cap').textContent=mode==='pred'?'Predicted mask':mode==='ref'?'Reference mask':'Mask differences';
+ $('legend').textContent=mode==='diff'?'Orange shows extra areas the AI marked. Blue shows areas it missed.':(mode==='pred'&&!sum(les))|| (mode==='ref'&&!sum(ref))?'No lesion is outlined in this view.':mode==='ref'?'Teal shows the reference area used to generate this sample.':'Teal shows the area the AI marked in this image.';
+ $('cap').textContent=mode==='pred'?'AI lesion outline':mode==='ref'?'Reference outline':'Outline differences';
  document.querySelectorAll('[data-m]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m===mode);b.disabled=!ref&&b.dataset.m!=='pred'});
 }
 async function processRGB(rgb,identifier,sample){
@@ -6035,7 +6035,7 @@ $('file').onchange=async e=>{
  }catch{$('warning').textContent='Could not open this image. Select an opaque 256 × 256 synthetic PNG or JPEG up to 4 MB. The previous result is still displayed.'}
 };
 $('save').onclick=()=>{if(!current)return;let c=document.createElement('canvas');c.width=c.height=256;let f=c.getContext('2d'),a=f.createImageData(256,256);for(let i=0;i<65536;i++){a.data.fill(current.les[i]*255,i*4,i*4+3);a.data[i*4+3]=255}
-f.putImageData(a,0,0);let link=document.createElement('a');link.download=current.id.startsWith('DERMA')?current.id+'_pred.png':'local_pred.png';link.href=c.toDataURL('image/png');link.click()};
+f.putImageData(a,0,0);let link=document.createElement('a');link.download=current.id.startsWith('DERMA')?current.id+'_lesion.png':'local_lesion.png';link.href=c.toDataURL('image/png');link.click()};
 (async()=>{try{await boot()}catch{$('state').textContent='Model unavailable. Use a current browser with WebAssembly and DecompressionStream support.'}})();
 
 const dlg=$('camera'),feed=$('feed'),steps=[...$('steps').children];

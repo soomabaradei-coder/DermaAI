@@ -1,6 +1,10 @@
 # Derma AI Tracker
 
-[Open the interactive demo](https://soomabaradei-coder.github.io/DermaAI/) · [Six-view guide](https://soomabaradei-coder.github.io/DermaAI/#framing) · [Test results](#test-results) · [Confusion matrices](#confusion-matrices)
+**[▶ Watch the six-view video](https://soomabaradei-coder.github.io/DermaAI/video.html?v=6-front-back-v2)** · 40 seconds · English narration and captions
+
+[![Play the video showing three front views and three back views with the handheld camera](six-views.svg)](https://soomabaradei-coder.github.io/DermaAI/video.html?v=6-front-back-v2)
+
+[Open the interactive demo](https://soomabaradei-coder.github.io/DermaAI/#demo) · [Six-view guide](https://soomabaradei-coder.github.io/DermaAI/#framing) · [Test results](#test-results) · [Confusion matrices](#confusion-matrices)
 
 **Derma AI Tracker** is a research prototype for dermatology. It answers a specific question about a synthetic image. **What percentage of the visible skin does the outlined lesion cover?** The browser shows the original image, the AI outline and a reference outline so that a clinician can inspect the measurement.
 
@@ -9,7 +13,7 @@
 
 ## Try the demo
 
-1. Open the [demo](https://soomabaradei-coder.github.io/DermaAI/) and select one of eight synthetic examples.
+1. Open the [demo](https://soomabaradei-coder.github.io/DermaAI/#demo) and select one of eight synthetic examples.
 2. Compare **AI outline** with **Reference**. The image generator supplies the reference. **Differences** shows extra areas in orange and missed areas in blue.
 3. Review the estimated area and absolute error. **Download AI lesion mask (PNG)** saves the region marked by the model.
 
@@ -128,6 +132,6 @@ Do not sum the six percentages. Overlapping views may count skin twice and some 
 
 ## Running the demo
 
-The [live page](https://soomabaradei-coder.github.io/DermaAI/) runs in a current browser. The self-contained [index.html](index.html) includes the WebAssembly model and eight synthetic test samples. You can download the file for offline patch analysis. Use the HTTPS page for the optional camera preview.
+The [live page](https://soomabaradei-coder.github.io/DermaAI/) runs in a current browser. The self-contained [index.html](index.html) includes the WebAssembly model and eight synthetic test samples. You can download the file for offline patch analysis. To include the video offline, save [video.html](video.html) in the same folder. The [video player](https://soomabaradei-coder.github.io/DermaAI/video.html?v=6-front-back-v2) also offers a standalone MP4 download. Use the HTTPS page for the optional camera preview.
 
 The browser model and the ONNX export produced identical pixel labels across all 340 evaluation images. The public repository contains the runnable demonstration and this explanation. It does not include the training archive, training scripts or patient data.
